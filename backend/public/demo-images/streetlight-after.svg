@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+  <rect width="640" height="400" fill="#0f172a"/>
+  <polygon points="400,90 250,310 550,310" fill="#fef08a" opacity="0.16"/>
+  <rect y="300" width="640" height="100" fill="#1e293b"/>
+  <rect x="290" y="75" width="16" height="235" fill="#64748b"/>
+  <path d="M298 80 Q330 60 390 75" stroke="#94a3b8" stroke-width="10" fill="none"/>
+  <rect x="378" y="72" width="44" height="18" rx="6" fill="#fde047"/>
+  <rect x="18" y="18" width="265" height="32" rx="6" fill="#064e3b" opacity="0.95"/>
+  <text x="30" y="39" fill="#a7f3d0" font-family="sans-serif" font-size="13" font-weight="bold">DEMO AFTER: LED LUMINAIRE RESTORED</text>
+</svg>

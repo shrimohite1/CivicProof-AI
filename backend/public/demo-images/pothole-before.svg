@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#334155"/></linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#374151"/><stop offset="100%" stop-color="#1f2937"/></linearGradient>
+  </defs>
+  <rect width="640" height="160" fill="url(#sky)"/>
+  <rect y="160" width="640" height="240" fill="url(#road)"/>
+  <rect x="0" y="160" width="640" height="12" fill="#64748b"/>
+  <rect x="295" y="190" width="50" height="10" rx="2" fill="#fbbf24" opacity="0.8"/>
+  <rect x="290" y="340" width="60" height="12" rx="2" fill="#fbbf24" opacity="0.8"/>
+  <ellipse cx="320" cy="280" rx="130" ry="52" fill="#0f172a" stroke="#475569" stroke-width="5"/>
+  <ellipse cx="325" cy="285" rx="96" ry="34" fill="#1e1b18"/>
+  <path d="M220 270 Q260 250 320 255 T420 275" stroke="#64748b" stroke-width="3" fill="none"/>
+  <path d="M195 290 L225 280 M420 295 L455 305 M260 325 L245 345" stroke="#475569" stroke-width="2.5"/>
+  <rect x="18" y="18" width="230" height="32" rx="6" fill="#7f1d1d" opacity="0.9"/>
+  <text x="30" y="39" fill="#fecaca" font-family="sans-serif" font-size="13" font-weight="bold">DEMO EVIDENCE: DEEP POTHOLE</text>
+</svg>
