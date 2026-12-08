@@ -21,6 +21,10 @@ export const ALLOWED_STATUSES = [
 export const ALLOWED_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
 
+export function isValidResourceId(value) {
+  return typeof value === 'string' && /^[a-zA-Z0-9_-]{3,64}$/.test(value);
+}
+
 export function sanitizeText(value, maxLength = 1000) {
   if (typeof value !== 'string') return '';
   return value

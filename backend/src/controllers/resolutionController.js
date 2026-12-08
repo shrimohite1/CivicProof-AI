@@ -9,16 +9,22 @@ import {
   createAuditLog,
 } from '../services/dataStore.js';
 import { compareResolutionEvidence } from '../services/aiService.js';
-import { sanitizeText } from '../utils/validators.js';
+import { sanitizeText, isValidResourceId } from '../utils/validators.js';
 
 export async function getResolutionEvidence(req, res) {
   const { reportId } = req.params;
+  if (!isValidResourceId(reportId)) {
+    return res.status(400).json({ error: 'Invalid report identifier.' });
+  }
   const evidence = await listResolutionEvidenceByReport(reportId);
   return res.json({ evidence });
 }
 
 export async function submitResolutionEvidence(req, res) {
   const { reportId } = req.params;
+  if (!isValidResourceId(reportId)) {
+    return res.status(400).json({ error: 'Invalid report identifier.' });
+  }
   const notes = sanitizeText(req.body.notes || '', 1000);
   const humanVerified = req.body.humanVerified === 'true' || req.body.humanVerified === true;
 
@@ -102,6 +108,9 @@ export async function submitResolutionEvidence(req, res) {
 export async function confirmHumanVerification(req, res) {
   const { evidenceId } = req.params;
   const { reportId } = req.body;
+  if (!isValidResourceId(evidenceId) || !isValidResourceId(reportId)) {
+    return res.status(400).json({ error: 'Invalid evidence or report identifier.' });
+  }
 
   const report = await getReportById(reportId);
   if (!report) {

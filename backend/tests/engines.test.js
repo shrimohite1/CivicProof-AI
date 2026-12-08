@@ -4,11 +4,19 @@ import { haversineDistanceMeters } from '../src/utils/geo.js';
 import { computeTextSimilarity, detectPotentialDuplicates } from '../src/services/duplicateService.js';
 import { computePriorityScore } from '../src/services/priorityService.js';
 import { analyzeCivicIssue, compareResolutionEvidence } from '../src/services/aiService.js';
+import path from 'node:path';
 import {
   validateReportPayload,
   verifyImageMagicBytes,
   sanitizeText,
+  isValidResourceId,
 } from '../src/utils/validators.js';
+import {
+  resolveSafePath,
+  assertSafePathSegment,
+  isWithinDirectory,
+} from '../src/utils/safePath.js';
+import { saveUploadedImage } from '../src/services/dataStore.js';
 
 test('haversineDistanceMeters accurately measures nearby coordinates', () => {
   const dist = haversineDistanceMeters(40.7336, -73.9906, 40.7337, -73.9904);
@@ -127,4 +135,39 @@ test('validators sanitize text, validate payloads, and check image magic bytes',
   assert.equal(verifyImageMagicBytes(pngMagic, 'image/png'), true);
   assert.equal(verifyImageMagicBytes(jpgMagic, 'image/jpeg'), true);
   assert.equal(verifyImageMagicBytes(Buffer.from('not-an-image-bytes'), 'image/png'), false);
+
+  assert.equal(isValidResourceId('REP-2026-1001'), true);
+  assert.equal(isValidResourceId('../etc/passwd'), false);
+  assert.equal(isValidResourceId('REP/2026'), false);
+});
+
+test('safePath utilities prevent path traversal, null bytes, and invalid extensions', async () => {
+  const baseDir = path.resolve(process.cwd(), 'uploads');
+  assert.equal(isWithinDirectory(baseDir, path.join(baseDir, 'test.png')), true);
+  assert.equal(isWithinDirectory(baseDir, path.resolve(baseDir, '../data/runtime-demo-store.json')), false);
+
+  const safeTarget = resolveSafePath(baseDir, 'reports-123-abc.png', {
+    allowedExtensions: ['.png', '.jpg', '.webp'],
+    flatFilenameOnly: true,
+  });
+  assert.equal(safeTarget, path.join(baseDir, 'reports-123-abc.png'));
+
+  assert.throws(() =>
+    resolveSafePath(baseDir, '../data/runtime-demo-store.json', { flatFilenameOnly: true })
+  );
+  assert.throws(() =>
+    resolveSafePath(baseDir, 'nested/file.png', { flatFilenameOnly: true })
+  );
+  assert.throws(() =>
+    resolveSafePath(baseDir, 'file.png\0.jpg', { flatFilenameOnly: true })
+  );
+  assert.throws(() =>
+    resolveSafePath(baseDir, 'evil.svg', { allowedExtensions: ['.png'], flatFilenameOnly: true })
+  );
+  assert.throws(() => assertSafePathSegment('../admin', 'ownerId'));
+  assert.equal(assertSafePathSegment('REP-2026-1001', 'ownerId'), 'REP-2026-1001');
+
+  await assert.rejects(() => saveUploadedImage(Buffer.from('abc'), 'image/png', '../etc', 'u1'));
+  await assert.rejects(() => saveUploadedImage(Buffer.from('abc'), 'image/png', 'reports', '../u1'));
+  await assert.rejects(() => saveUploadedImage(Buffer.from('abc'), 'image/svg+xml', 'reports', 'u1'));
 });

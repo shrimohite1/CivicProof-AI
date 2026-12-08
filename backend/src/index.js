@@ -28,6 +28,33 @@ app.set('trust proxy', 1);
 
 const isProd = env.nodeEnv === 'production';
 
+const isDevLocalhostOrigin = (origin) => {
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+  } catch {
+    return false;
+  }
+};
+
+function createSafeStaticGuard(allowedPattern) {
+  return (req, res, next) => {
+    const rawPath = req.path || '';
+    let decoded;
+    try {
+      decoded = decodeURIComponent(rawPath);
+    } catch {
+      return res.status(400).json({ error: 'Invalid asset path.' });
+    }
+    const trimmed = decoded.startsWith('/') ? decoded.slice(1) : decoded;
+    if (!allowedPattern.test(trimmed) || trimmed.includes('..')) {
+      return res.status(400).json({ error: 'Invalid asset filename.' });
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    return next();
+  };
+}
+
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
@@ -38,7 +65,7 @@ app.use(
     origin: (origin, cb) => {
       if (!origin) return cb(null, true);
       if (origin === env.frontendUrl) return cb(null, true);
-      if (!isProd && origin.startsWith('http://localhost:')) return cb(null, true);
+      if (!isProd && isDevLocalhostOrigin(origin)) return cb(null, true);
       return cb(new Error('CORS origin not allowed'));
     },
     credentials: true,
@@ -50,8 +77,26 @@ app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use('/api', apiRateLimiter);
 
 // Static assets for demo SVG evidence & local demo uploads
-app.use('/demo-images', express.static(path.resolve(__dirname, '../public/demo-images')));
-app.use('/uploads', express.static(path.resolve(__dirname, '../uploads')));
+const STATIC_ASSET_OPTIONS = {
+  dotfiles: 'deny',
+  index: false,
+  redirect: false,
+};
+app.use(
+  '/demo-images',
+  createSafeStaticGuard(/^[a-z0-9-]+\.svg$/i),
+  express.static(path.resolve(__dirname, '../public/demo-images'), {
+    ...STATIC_ASSET_OPTIONS,
+    setHeaders: (res) => {
+      res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
+    },
+  })
+);
+app.use(
+  '/uploads',
+  createSafeStaticGuard(/^(reports|resolutions)-\d+-[a-f0-9]+\.(jpg|png|webp)$/i),
+  express.static(path.resolve(__dirname, '../uploads'), STATIC_ASSET_OPTIONS)
+);
 
 app.get('/api/health', (req, res) => {
   res.json({

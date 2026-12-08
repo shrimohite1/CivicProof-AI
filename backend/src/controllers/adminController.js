@@ -11,10 +11,13 @@ import {
   getSystemMode,
 } from '../services/dataStore.js';
 import { computePriorityScore } from '../services/priorityService.js';
-import { ALLOWED_STATUSES, ALLOWED_SEVERITIES, sanitizeText } from '../utils/validators.js';
+import { ALLOWED_STATUSES, ALLOWED_SEVERITIES, sanitizeText, isValidResourceId } from '../utils/validators.js';
 
 export async function updateReportStatus(req, res) {
   const { reportId } = req.params;
+  if (!isValidResourceId(reportId)) {
+    return res.status(400).json({ error: 'Invalid report identifier.' });
+  }
   const { status, severity, adminNotes } = req.body;
 
   const report = await getReportById(reportId);
@@ -91,6 +94,9 @@ export async function updateReportStatus(req, res) {
 export async function reviewDuplicateCandidate(req, res) {
   const { reportId } = req.params;
   const { targetReportId, decision } = req.body;
+  if (!isValidResourceId(reportId) || !isValidResourceId(targetReportId)) {
+    return res.status(400).json({ error: 'Invalid report identifier.' });
+  }
 
   if (!['confirm', 'dismiss'].includes(decision)) {
     return res.status(400).json({ error: 'Decision must be "confirm" or "dismiss".' });

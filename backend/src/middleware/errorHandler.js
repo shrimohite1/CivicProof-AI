@@ -12,6 +12,9 @@ export function errorHandler(err, req, res, _next) {
   if (err?.code === 'LIMIT_FILE_SIZE') {
     return res.status(400).json({ error: 'Uploaded image exceeds the 5 MB file size limit.' });
   }
+  if (err?.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON request payload.' });
+  }
   if (err?.message?.includes('Unsupported file type')) {
     return res.status(400).json({ error: err.message });
   }

@@ -61,7 +61,7 @@ export const api = {
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return request(`/reports${suffix}`);
   },
-  getReportDetail: (reportId) => request(`/reports/${reportId}`),
+  getReportDetail: (reportId) => request(`/reports/${encodeURIComponent(reportId)}`),
   createReport: (formData) =>
     request('/reports', {
       method: 'POST',
@@ -69,26 +69,26 @@ export const api = {
     }),
 
   updateReportStatus: (reportId, payload) =>
-    request(`/admin/reports/${reportId}/status`, {
+    request(`/admin/reports/${encodeURIComponent(reportId)}/status`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
   reviewDuplicate: (reportId, targetReportId, decision) =>
-    request(`/admin/reports/${reportId}/duplicates`, {
+    request(`/admin/reports/${encodeURIComponent(reportId)}/duplicates`, {
       method: 'POST',
       body: JSON.stringify({ targetReportId, decision }),
     }),
   getAuditLogs: () => request('/admin/audit-logs'),
   resetDemoData: () => request('/admin/demo-reset', { method: 'POST' }),
 
-  getResolutionEvidence: (reportId) => request(`/resolutions/${reportId}`),
+  getResolutionEvidence: (reportId) => request(`/resolutions/${encodeURIComponent(reportId)}`),
   submitResolutionEvidence: (reportId, formData) =>
-    request(`/resolutions/${reportId}`, {
+    request(`/resolutions/${encodeURIComponent(reportId)}`, {
       method: 'POST',
       body: formData,
     }),
   confirmHumanVerification: (evidenceId, reportId) =>
-    request(`/resolutions/${evidenceId}/verify`, {
+    request(`/resolutions/${encodeURIComponent(evidenceId)}/verify`, {
       method: 'POST',
       body: JSON.stringify({ reportId }),
     }),

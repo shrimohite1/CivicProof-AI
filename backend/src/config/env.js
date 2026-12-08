@@ -23,7 +23,9 @@ export const env = {
   demoMode: isDemoMode,
   demoJwtSecret: process.env.DEMO_JWT_SECRET || ephemeralSecret,
   geminiApiKey: process.env.GEMINI_API_KEY || '',
-  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  geminiModel: /^[a-zA-Z0-9._-]{1,64}$/.test(process.env.GEMINI_MODEL || '')
+    ? process.env.GEMINI_MODEL
+    : 'gemini-2.5-flash',
   firebase: {
     projectId: process.env.FIREBASE_PROJECT_ID || '',
     clientEmail: process.env.FIREBASE_CLIENT_EMAIL || '',

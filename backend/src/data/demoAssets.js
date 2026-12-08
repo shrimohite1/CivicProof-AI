@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { resolveSafePath } from '../utils/safePath.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEMO_IMAGES_DIR = path.resolve(__dirname, '../../public/demo-images');
@@ -111,9 +112,16 @@ const SVG_TEMPLATES = {
 export function ensureDemoImages() {
   fs.mkdirSync(DEMO_IMAGES_DIR, { recursive: true });
   for (const [filename, svg] of Object.entries(SVG_TEMPLATES)) {
-    const target = path.join(DEMO_IMAGES_DIR, filename);
-    if (!fs.existsSync(target)) {
-      fs.writeFileSync(target, svg, 'utf-8');
+    const target = resolveSafePath(DEMO_IMAGES_DIR, filename, {
+      allowedExtensions: ['.svg'],
+      flatFilenameOnly: true,
+    });
+    try {
+      fs.writeFileSync(target, svg, { encoding: 'utf-8', flag: 'wx' });
+    } catch (err) {
+      if (err?.code !== 'EEXIST') {
+        throw err;
+      }
     }
   }
 }

@@ -15,7 +15,7 @@ import {
   extractImageCharacteristics,
 } from '../services/duplicateService.js';
 import { computePriorityScore } from '../services/priorityService.js';
-import { validateReportPayload, sanitizeText } from '../utils/validators.js';
+import { validateReportPayload, sanitizeText, isValidResourceId } from '../utils/validators.js';
 
 function sanitizeReportForViewer(report, user) {
   if (!report) return report;
@@ -56,6 +56,9 @@ export async function getReports(req, res) {
 
 export async function getReportDetail(req, res) {
   const { reportId } = req.params;
+  if (!isValidResourceId(reportId)) {
+    return res.status(400).json({ error: 'Invalid report identifier.' });
+  }
   const report = await getReportById(reportId);
   if (!report) {
     return res.status(404).json({ error: 'Report not found.' });

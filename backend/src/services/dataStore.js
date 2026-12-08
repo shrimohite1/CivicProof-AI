@@ -5,10 +5,18 @@ import { fileURLToPath } from 'url';
 import { env } from '../config/env.js';
 import { getFirebaseServices } from '../config/firebase.js';
 import { buildDemoSeedData } from '../data/demoSeed.js';
+import { assertSafePathSegment, resolveSafePath } from '../utils/safePath.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DEMO_STORE_PATH = path.resolve(__dirname, '../../data/runtime-demo-store.json');
+const DATA_DIR = path.resolve(__dirname, '../../data');
+const DEMO_STORE_FILENAME = 'runtime-demo-store.json';
 const UPLOADS_DIR = path.resolve(__dirname, '../../uploads');
+const ALLOWED_UPLOAD_FOLDERS = new Set(['reports', 'resolutions']);
+const UPLOAD_EXT_MAP = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
 
 let demoState = null;
 
@@ -16,12 +24,22 @@ function ensureUploadsDir() {
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 }
 
+function getDemoStoreFilePath({ mustExist = false } = {}) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  return resolveSafePath(DATA_DIR, DEMO_STORE_FILENAME, {
+    allowedExtensions: ['.json'],
+    flatFilenameOnly: true,
+    mustExist,
+  });
+}
+
 function loadDemoState() {
   if (demoState) return demoState;
-  fs.mkdirSync(path.dirname(DEMO_STORE_PATH), { recursive: true });
-  if (fs.existsSync(DEMO_STORE_PATH)) {
+  const storePath = getDemoStoreFilePath();
+  if (fs.existsSync(storePath)) {
     try {
-      demoState = JSON.parse(fs.readFileSync(DEMO_STORE_PATH, 'utf-8'));
+      const verifiedPath = getDemoStoreFilePath({ mustExist: true });
+      demoState = JSON.parse(fs.readFileSync(verifiedPath, 'utf-8'));
       return demoState;
     } catch {
       // Rebuild if corrupted
@@ -34,8 +52,8 @@ function loadDemoState() {
 
 function saveDemoState() {
   if (!demoState) return;
-  fs.mkdirSync(path.dirname(DEMO_STORE_PATH), { recursive: true });
-  fs.writeFileSync(DEMO_STORE_PATH, JSON.stringify(demoState, null, 2), 'utf-8');
+  const storePath = getDemoStoreFilePath();
+  fs.writeFileSync(storePath, JSON.stringify(demoState, null, 2), 'utf-8');
 }
 
 function useFirestore() {
@@ -115,14 +133,20 @@ export async function updateUserName(uid, name) {
 // ---------- FILE STORAGE ----------
 export async function saveUploadedImage(buffer, mimetype, folder = 'reports', ownerId = 'anon') {
   if (!buffer) return null;
-  const extMap = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-  const ext = extMap[mimetype] || 'jpg';
+  if (!ALLOWED_UPLOAD_FOLDERS.has(folder)) {
+    throw new Error('Invalid upload folder.');
+  }
+  if (!Object.hasOwn(UPLOAD_EXT_MAP, mimetype)) {
+    throw new Error('Unsupported image MIME type.');
+  }
+  const safeOwnerId = assertSafePathSegment(String(ownerId || 'anon'), 'ownerId');
+  const ext = UPLOAD_EXT_MAP[mimetype];
   const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
 
   const fb = useFirestore();
   if (fb && fb.storage) {
     const bucket = fb.storage.bucket();
-    const objectPath = `${folder}/${ownerId}/${filename}`;
+    const objectPath = `${folder}/${safeOwnerId}/${filename}`;
     const file = bucket.file(objectPath);
     await file.save(buffer, {
       metadata: { contentType: mimetype },
@@ -136,7 +160,11 @@ export async function saveUploadedImage(buffer, mimetype, folder = 'reports', ow
 
   ensureUploadsDir();
   const safeName = `${folder}-${filename}`;
-  fs.writeFileSync(path.join(UPLOADS_DIR, safeName), buffer);
+  const targetPath = resolveSafePath(UPLOADS_DIR, safeName, {
+    allowedExtensions: ['.jpg', '.png', '.webp'],
+    flatFilenameOnly: true,
+  });
+  fs.writeFileSync(targetPath, buffer, { flag: 'wx' });
   return `/uploads/${safeName}`;
 }
 

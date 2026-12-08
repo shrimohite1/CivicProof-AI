@@ -1,7 +1,12 @@
 import admin from 'firebase-admin';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { env } from './env.js';
+import { resolveSafePath } from '../utils/safePath.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const BACKEND_ROOT = path.resolve(__dirname, '../..');
 
 let firebaseApp = null;
 let firestoreDb = null;
@@ -33,9 +38,22 @@ export function initializeFirebase() {
   try {
     let credential;
     if (env.firebase.serviceAccountPath) {
-      const resolvedPath = path.resolve(env.firebase.serviceAccountPath);
+      const resolvedPath = resolveSafePath(BACKEND_ROOT, env.firebase.serviceAccountPath, {
+        allowedExtensions: ['.json'],
+        allowAbsoluteWithinBase: true,
+        mustExist: true,
+      });
       const raw = fs.readFileSync(resolvedPath, 'utf-8');
-      credential = admin.credential.cert(JSON.parse(raw));
+      const parsed = JSON.parse(raw);
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        typeof parsed.client_email !== 'string' ||
+        typeof parsed.private_key !== 'string'
+      ) {
+        throw new Error('Invalid Firebase service account JSON structure.');
+      }
+      credential = admin.credential.cert(parsed);
     } else {
       credential = admin.credential.cert({
         projectId: env.firebase.projectId,

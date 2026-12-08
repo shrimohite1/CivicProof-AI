@@ -266,3 +266,39 @@ test('Admin workflow approves report, groups duplicates atomically, and enforces
   const verified = await adminVerify.json();
   assert.equal(verified.report.status, 'Resolved');
 });
+
+test('Security hardening blocks path traversal on static assets, invalid IDs, and internal error leaks', async () => {
+  const originUrl = baseUrl.replace(/\/api$/, '');
+
+  // Legitimate demo SVG is served with nosniff and restrictive CSP
+  const validDemoImg = await fetch(`${originUrl}/demo-images/pothole-before.svg`);
+  assert.equal(validDemoImg.status, 200);
+  assert.equal(validDemoImg.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(validDemoImg.headers.get('content-security-policy') || '', /default-src 'none'/);
+
+  // Dotfile and traversal attempts must be rejected
+  const dotfileRes = await fetch(`${originUrl}/uploads/.gitkeep`);
+  assert.equal(dotfileRes.status, 400);
+
+  const traversalRes = await fetch(`${originUrl}/uploads/%2e%2e%2Fdata%2Fruntime-demo-store.json`);
+  assert.equal(traversalRes.status, 400);
+
+  const demoTraversal = await fetch(`${originUrl}/demo-images/evil.png`);
+  assert.equal(demoTraversal.status, 400);
+
+  // Invalid reportId with traversal characters is rejected with 400
+  const badIdRes = await fetch(`${baseUrl}/reports/bad..id!`, {
+    headers: { Authorization: `Bearer ${citizenToken}` },
+  });
+  assert.equal(badIdRes.status, 400);
+
+  // Malformed JSON does not expose internal parser error message
+  const badJsonRes = await fetch(`${baseUrl}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{bad-json',
+  });
+  assert.equal(badJsonRes.status, 400);
+  const badJsonBody = await badJsonRes.json();
+  assert.equal(badJsonBody.error, 'Invalid JSON request payload.');
+});
